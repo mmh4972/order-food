@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>點餐</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="點餐">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161816" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root { --bg: #f6f5f2; --card: #fff; --ink: #1f2420; --muted: #646b65; --line: #e3e1db; --go: #b23a2b; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161816; --card: #222522; --ink: #ecefe9; --muted: #a3a9a3; --line: #3a3e3a; --go: #c24a3a; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0 auto; max-width: 560px; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px);
+}
+h1 { font-size: 24px; margin: 0 2px 12px; }
+.shop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.shop h2 { font-size: 21px; margin: 0; }
+.shop p { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 2px 0 0; }
+.go, .sub { display: flex; align-items: center; justify-content: center; border-radius: 12px; font: inherit; text-decoration: none; cursor: pointer; }
+.go { height: 52px; margin-top: 12px; background: var(--go); color: #fff; font-size: 18px; font-weight: 700; }
+.subs { display: flex; gap: 8px; margin-top: 8px; }
+.sub { flex: 1; height: 46px; background: transparent; color: var(--ink); border: 1px solid var(--line); font-size: 16px; }
+.go:active, .sub:active { opacity: .7; }
+:focus-visible { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+
+dialog { border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: var(--bg); color: var(--ink); }
+dialog[open] { display: flex; flex-direction: column; }
+.bar { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; border-bottom: 1px solid var(--line); }
+.bar b { flex: 1; font-size: 18px; }
+.bar .sub { flex: none; padding: 0 16px; }
+.pic { flex: 1; min-height: 0; overflow: auto; }
+.pic img { display: block; width: 100%; max-width: 900px; margin: 0 auto; cursor: zoom-in; }
+.pic.big img { width: 220%; max-width: none; cursor: zoom-out; }
+.foot { flex: none; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<h1>今天吃什麼</h1>
+<main id="list"></main>
+
+<dialog id="menu" aria-labelledby="menuName">
+  <div class="bar"><b id="menuName"></b><button class="sub" id="closeBtn">關閉</button></div>
+  <div class="pic" id="pic"><img id="menuImg" alt=""></div>
+  <div class="foot"><a class="go" id="menuGo"></a></div>
+</dialog>
+
+<script>
+/* 要加新店：複製一段 { … }, 改內容即可。沒有的欄位可以不寫。
+   url = QR code 的網址；via = 'LINE' 或 '網頁'；menu = 菜單圖檔 */
+const SHOPS = [
+  {
+    name: '好漾盒子',
+    info: '健康餐盒 $125 起・金山南路二段6號',
+    url: 'https://lin.ee/Powtb4P', via: 'LINE',
+    tel: '02-2322-5999', menu: 'menu-howyoung.jpg',
+  },
+  {
+    name: '八方雲集 大安金山南店',
+    info: '鍋貼水餃・10:30–19:30・金山南路二段8號',
+    url: 'https://onlineorder.8way.com.tw/NOrder.aspx?SID=0947&OTP=02', via: '網頁',
+    tel: '02-2322-1665',
+  },
+  {
+    name: '粥大福',
+    info: '雞湯粥 $70 起、麵食、小菜',
+    url: 'https://lin.ee/uodqNro', via: 'LINE',
+    menu: 'menu-joudafu.jpg',
+  },
+];
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+const goText = s => s.via === 'LINE' ? '用 LINE 點餐' : '開啟點餐網頁';
+
+for (const s of SHOPS) {
+  const card = el('section', 'shop');
+  card.append(el('h2', '', s.name), el('p', '', s.info));
+  const go = el('a', 'go', goText(s));
+  go.href = s.url;
+  card.append(go);
+  const subs = el('div', 'subs');
+  if (s.menu) {
+    const b = el('button', 'sub', '看菜單');
+    b.onclick = () => openMenu(s);
+    subs.append(b);
+  }
+  if (s.tel) {
+    const t = el('a', 'sub', '打電話');
+    t.href = 'tel:' + s.tel.replace(/-/g, '');
+    t.setAttribute('aria-label', '打電話給' + s.name + ' ' + s.tel);
+    subs.append(t);
+  }
+  if (subs.children.length) card.append(subs);
+  $('list').append(card);
+}
+
+function openMenu(s) {
+  $('menuName').textContent = s.name;
+  $('menuImg').src = s.menu;
+  $('menuImg').alt = s.name + '菜單';
+  $('menuGo').textContent = goText(s);
+  $('menuGo').href = s.url;
+  $('pic').classList.remove('big');
+  $('menu').showModal();
+  $('pic').scrollTo(0, 0);
+}
+$('closeBtn').onclick = () => $('menu').close();
+
+// 點菜單圖片：放大到剛才點的位置，再點一次縮回
+$('menuImg').onclick = e => {
+  const pic = $('pic'), img = $('menuImg');
+  const r = img.getBoundingClientRect(), p = pic.getBoundingClientRect();
+  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  pic.classList.toggle('big');
+  pic.scrollTo(fx * img.offsetWidth - (e.clientX - p.left), fy * img.offsetHeight - (e.clientY - p.top));
+};
+</script>
+</body>
+</html>
