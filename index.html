@@ -27,6 +27,7 @@ h1 { font-size: 24px; margin: 0 2px 12px; }
 .shop { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
 .shop h2 { font-size: 21px; margin: 0; }
 .shop p { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 2px 0 0; }
+.shop .hours { font-size: 16px; color: var(--ink); }
 .go, .sub { display: flex; align-items: center; justify-content: center; border-radius: 12px; font: inherit; text-decoration: none; cursor: pointer; }
 .go { height: 52px; margin-top: 12px; background: var(--go); color: #fff; font-size: 18px; font-weight: 700; }
 .subs { display: flex; gap: 8px; margin-top: 8px; }
@@ -61,19 +62,19 @@ dialog[open] { display: flex; flex-direction: column; }
 const SHOPS = [
   {
     name: '好漾盒子',
-    info: '健康餐盒 $125 起・金山南路二段6號',
+    hours: '週一至週日 11:00–14:00、16:30–20:00', addr: '金山南路二段6號',
     url: 'https://lin.ee/Powtb4P', via: 'LINE',
     tel: '02-2322-5999', menu: 'menu-howyoung.jpg',
   },
   {
     name: '八方雲集 大安金山南店',
-    info: '鍋貼水餃・10:30–19:30・金山南路二段8號',
+    hours: '週一至週日 10:30–19:30', addr: '金山南路二段8號',
     url: 'https://onlineorder.8way.com.tw/NOrder.aspx?SID=0947&OTP=02', via: '網頁',
     tel: '02-2322-1665',
   },
   {
     name: '粥大福 中山天祥店',
-    info: '雞湯粥 $70 起・天祥路6號',
+    hours: '週一至週日 11:00–00:00', addr: '天祥路6號',
     url: 'https://lin.ee/uodqNro', via: 'LINE',
     tel: '02-2521-5176', menu: 'menu-joudafu.jpg',
   },
@@ -90,7 +91,9 @@ const goText = s => s.via === 'LINE' ? '用 LINE 點餐' : '開啟點餐網頁';
 
 for (const s of SHOPS) {
   const card = el('section', 'shop');
-  card.append(el('h2', '', s.name), el('p', '', s.info));
+  card.append(el('h2', '', s.name));
+  if (s.hours) card.append(el('p', 'hours', s.hours));
+  if (s.addr) card.append(el('p', '', s.addr));
   const go = el('a', 'go', goText(s));
   go.href = s.url;
   card.append(go);
