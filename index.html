@@ -43,6 +43,12 @@ dialog[open] { display: flex; flex-direction: column; }
 .pic { flex: 1; min-height: 0; overflow: auto; }
 .pic img { display: block; width: 100%; max-width: 900px; margin: 0 auto; cursor: zoom-in; }
 .pic.big img { width: 220%; max-width: none; cursor: zoom-out; }
+#menuText { padding: 4px 16px 20px; max-width: 560px; margin: 0 auto; }
+#menuText h3 { font-size: 16px; color: var(--muted); margin: 18px 0 2px; }
+#menuText ul { list-style: none; margin: 0; padding: 0; }
+#menuText li { display: flex; justify-content: space-between; font-size: 19px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+#menuText p { font-size: 14px; color: var(--muted); }
+[hidden] { display: none !important; }
 .foot { flex: none; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -52,13 +58,14 @@ dialog[open] { display: flex; flex-direction: column; }
 
 <dialog id="menu" aria-labelledby="menuName">
   <div class="bar"><b id="menuName"></b><button class="sub" id="closeBtn">關閉</button></div>
-  <div class="pic" id="pic"><img id="menuImg" alt=""></div>
+  <div class="pic" id="pic"><img id="menuImg" alt=""><div id="menuText"></div></div>
   <div class="foot"><a class="go" id="menuGo"></a></div>
 </dialog>
 
 <script>
 /* 要加新店：複製一段 { … }, 改內容即可。沒有的欄位可以不寫。
-   url = QR code 的網址；via = 'LINE' 或 '網頁'；menu = 菜單圖檔 */
+   url = QR code 的網址；via = 'LINE' 或 '網頁'；沒有 url 就用電話點餐。
+   menu = 菜單圖檔，或用 prices 寫文字菜單（priceDate = 價格是何時的）；map = Google 地圖連結 */
 const SHOPS = [
   {
     name: '好漾盒子',
@@ -78,6 +85,26 @@ const SHOPS = [
     url: 'https://lin.ee/uodqNro', via: 'LINE',
     tel: '02-2521-5176', menu: 'menu-joudafu.jpg',
   },
+  {
+    name: '家鄉味水餃',
+    hours: '週一至週五 10:30–19:30、週六 10:30–14:30', addr: '中山北路二段96巷19號（週日休息）',
+    tel: '02-2581-9934', map: 'https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E9%84%89%E5%91%B3%E6%B0%B4%E9%A4%83%20%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E4%BA%8C%E6%AE%B596%E5%B7%B719%E8%99%9F&query_place_id=ChIJEfvfTUKpQjQRr0QnwM_418g',
+    priceDate: '2026年12月',
+    prices: [
+      ['熟食（一份10粒）', [['高麗菜水餃', 80], ['韭菜水餃', 80], ['薺菜水餃', 80], ['綜合水餃', 80]]],
+      ['湯', [['黑木耳湯', 30]]],
+      ['冷凍（一包20粒）', [['薺菜水餃（素）', 150], ['薺菜水餃（葷）', 150], ['高麗菜水餃', 150], ['韭菜水餃', 150]]],
+    ],
+  },
+  {
+    name: '8-1 便當（八之一）',
+    hours: '週一至週五 10:30–19:30', addr: '錦西街8-1號（週六、週日休息）',
+    tel: '02-2531-0920', map: 'https://www.google.com/maps/search/?api=1&query=8-1%20%E4%BE%BF%E7%95%B6%E5%A4%96%E9%80%81%20%E9%8C%A6%E8%A5%BF%E8%A1%978-1%E8%99%9F&query_place_id=ChIJkWRnS0KpQjQRcY83Y5DUwcc',
+    priceDate: '2026年10月',
+    prices: [
+      ['便當', [['雞腿飯', 130], ['豬排飯', 115], ['香滷豬排飯', 115], ['魚排飯', 115], ['泡菜燒肉飯', 120], ['三杯雞飯', 110], ['烤肉飯', 110], ['梅干肉燥飯', 105], ['韓式拌飯 拌拌豬', 125], ['韓式拌飯 拌拌雞', 135]]],
+    ],
+  },
 ];
 
 const $ = id => document.getElementById(id);
@@ -87,7 +114,9 @@ const el = (tag, cls, text) => {
   if (text) e.textContent = text;
   return e;
 };
-const goText = s => s.via === 'LINE' ? '用 LINE 點餐' : '開啟點餐網頁';
+const goText = s => !s.url ? '打電話點餐' : s.via === 'LINE' ? '用 LINE 點餐' : '開啟點餐網頁';
+const telUrl = s => 'tel:' + s.tel.replace(/-/g, '');
+const goUrl = s => s.url || telUrl(s);
 
 for (const s of SHOPS) {
   const card = el('section', 'shop');
@@ -95,19 +124,24 @@ for (const s of SHOPS) {
   if (s.hours) card.append(el('p', 'hours', s.hours));
   if (s.addr) card.append(el('p', '', s.addr));
   const go = el('a', 'go', goText(s));
-  go.href = s.url;
+  go.href = goUrl(s);
   card.append(go);
   const subs = el('div', 'subs');
-  if (s.menu) {
+  if (s.menu || s.prices) {
     const b = el('button', 'sub', '看菜單');
     b.onclick = () => openMenu(s);
     subs.append(b);
   }
-  if (s.tel) {
+  if (s.tel && s.url) {
     const t = el('a', 'sub', '打電話');
-    t.href = 'tel:' + s.tel.replace(/-/g, '');
+    t.href = telUrl(s);
     t.setAttribute('aria-label', '打電話給' + s.name + ' ' + s.tel);
     subs.append(t);
+  }
+  if (s.map) {
+    const m = el('a', 'sub', 'Google 地圖');
+    m.href = s.map;
+    subs.append(m);
   }
   if (subs.children.length) card.append(subs);
   $('list').append(card);
@@ -115,10 +149,25 @@ for (const s of SHOPS) {
 
 function openMenu(s) {
   $('menuName').textContent = s.name;
-  $('menuImg').src = s.menu;
-  $('menuImg').alt = s.name + '菜單';
+  $('menuImg').hidden = !s.menu;
+  $('menuText').hidden = !s.prices;
+  if (s.menu) {
+    $('menuImg').src = s.menu;
+    $('menuImg').alt = s.name + '菜單';
+  }
+  if (s.prices) {
+    $('menuText').replaceChildren(...s.prices.flatMap(([title, items]) => {
+      const ul = el('ul');
+      for (const [n, p] of items) {
+        const li = el('li');
+        li.append(el('span', '', n), el('b', '', '$' + p));
+        ul.append(li);
+      }
+      return [el('h3', '', title), ul];
+    }), el('p', '', '價格參考 ' + s.priceDate + '的資料，以現場為準'));
+  }
   $('menuGo').textContent = goText(s);
-  $('menuGo').href = s.url;
+  $('menuGo').href = goUrl(s);
   $('pic').classList.remove('big');
   $('menu').showModal();
   $('pic').scrollTo(0, 0);
