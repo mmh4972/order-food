@@ -41,13 +41,13 @@ dialog[open] { display: flex; flex-direction: column; }
 .bar b { flex: 1; font-size: 18px; }
 .bar .sub { flex: none; padding: 0 16px; }
 .pic { flex: 1; min-height: 0; overflow: auto; }
-.pic img { display: block; width: 100%; max-width: 900px; margin: 0 auto; cursor: zoom-in; }
-.pic.big img { width: 220%; max-width: none; cursor: zoom-out; }
 #menuText { padding: 4px 16px 20px; max-width: 560px; margin: 0 auto; }
 #menuText h3 { font-size: 16px; color: var(--muted); margin: 12px 0 0; padding: 8px 0 4px; position: sticky; top: 0; background: var(--bg); }
 #menuText ul { list-style: none; margin: 0; padding: 0; }
 #menuText li { display: flex; justify-content: space-between; gap: 16px; font-size: 19px; padding: 11px 0; border-bottom: 1px solid var(--line); }
-#menuText p { font-size: 14px; color: var(--muted); }
+#menuText li small { display: block; font-size: 14px; color: var(--muted); }
+#menuText p { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0; }
+#menuText ul + p { margin-top: 14px; }
 [hidden] { display: none !important; }
 .foot { flex: none; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); border-top: 1px solid var(--line); }
 </style>
@@ -58,27 +58,35 @@ dialog[open] { display: flex; flex-direction: column; }
 
 <dialog id="menu" aria-labelledby="menuName">
   <div class="bar"><b id="menuName"></b><button class="sub" id="closeBtn">關閉</button></div>
-  <div class="pic" id="pic"><img id="menuImg" alt=""><div id="menuText"></div></div>
+  <div class="pic" id="pic"><div id="menuText"></div></div>
   <div class="foot"><a class="go" id="menuGo"></a></div>
 </dialog>
 
 <script>
 /* 要加新店：複製一段 { … }, 改內容即可。沒有的欄位可以不寫。
    url = QR code 的網址；via = 'LINE' 或 '網頁'；沒有 url 就用電話點餐。
-   menu = 菜單圖檔，或用 prices 寫文字菜單（priceDate = 價格是何時的）；map = Google 地圖連結 */
+   prices = 文字菜單：[分類, [[品項, 價格, 小字說明], …], 分類說明]，說明可不寫；
+   priceDate = 價格的來源時間；map = Google 地圖連結 */
 const SHOPS = [
   {
     name: '好漾盒子',
     hours: '週一至週日 11:00–14:00、16:30–20:00', addr: '金山南路二段6號',
     url: 'https://lin.ee/Powtb4P', via: 'LINE',
-    tel: '02-2322-5999', menu: 'menu-howyoung.jpg',
+    tel: '02-2322-5999',
+    priceDate: '菜單照片（2026年12月）',
+    prices: [
+      ['餐盒', [['蒜香黑胡椒嫩雞胸', 125, '單點 $75・525 大卡，飯半 404 大卡'], ['蔥鹽嫩雞胸', 125, '單點 $75・552 大卡，飯半 431 大卡'], ['椒麻嫩雞胸', 125, '單點 $75・575 大卡，飯半 454 大卡'], ['醇香滷雞腿', 125, '單點 $75・598 大卡，飯半 477 大卡'], ['法式香草烤雞腿', 145, '單點 $95・633 大卡，飯半 512 大卡'], ['蒜蓉梅花豬', 130, '單點 $80・578 大卡，飯半 457 大卡'], ['胡麻梅花豬', 130, '單點 $80・588 大卡，飯半 467 大卡'], ['低脂泰式打拋豬', 130, '單點 $80・568 大卡，飯半 447 大卡'], ['低脂麻婆豆腐雞', 130, '單點 $80・503 大卡，飯半 382 大卡'], ['日式蔥鹽雪花牛', 140, '單點 $90・653 大卡，飯半 532 大卡'], ['日式柚香雪花牛', 140, '單點 $90・627 大卡，飯半 506 大卡'], ['日式薄鹽鯖魚', 140, '單點 $90・598 大卡，飯半 477 大卡'], ['塔香杏鮑菇（蛋奶素）', 125, '單點 $75・423 大卡，飯半 302 大卡']]],
+      ['雙拼', [['雙倍雞胸肉（口味選二）', 190], ['雞胸＋麻婆豆腐雞', 195], ['雞胸＋泰式打拋豬', 195], ['雞胸＋胡麻梅花豬', 195], ['雞胸＋柚香雪花牛', 205], ['雞胸＋日式薄鹽鯖魚', 205], ['雞胸＋法式烤雞腿', 210]], '雞胸口味選一：蒜香、蔥鹽、椒麻'],
+      ['湯品', [['蒜頭雞湯', 50], ['剝皮辣椒雞湯', 50]]],
+      ['飲品', [['蕎麥茶', 35], ['南非國寶茶', 35], ['無糖豆漿', 25], ['有糖豆漿', 25]]],
+    ],
   },
   {
     name: '八方雲集 大安金山南店',
     hours: '週一至週日 10:30–19:30', addr: '金山南路二段8號',
     url: 'https://onlineorder.8way.com.tw/NOrder.aspx?SID=0947&OTP=02', via: '網頁',
     tel: '02-2322-1665',
-    priceDate: '2027年1月',
+    priceDate: '2027年1月的資料',
     prices: [
       ['鍋貼（每顆）', [['招牌/韭菜/韓式辣味/咖哩/玉米', 7], ['新蔬食（鍋邊素）', 7.5]]],
       ['水餃（每顆）', [['招牌/韭菜/韓式辣味/咖哩/玉米', 7], ['新蔬食（鍋邊素）', 7.5], ['鮮蝦', 10.5]]],
@@ -100,13 +108,23 @@ const SHOPS = [
     name: '粥大福 中山天祥店',
     hours: '週一至週日 11:00–00:00', addr: '天祥路6號',
     url: 'https://lin.ee/uodqNro', via: 'LINE',
-    tel: '02-2521-5176', menu: 'menu-joudafu.jpg',
+    tel: '02-2521-5176',
+    priceDate: '菜單照片（2026年12月）',
+    prices: [
+      ['經典粥', [['皮蛋瘦肉粥', 90, '推薦'], ['皮蛋干貝瘦肉粥', 110], ['青青菜菜粥', 90], ['吻仔魚瘦肉粥', 90], ['花菇燉雞粥', 100, '推薦'], ['花菇松阪豬粥', 120], ['滑蛋牛肉粥', 100], ['蛤蜊絲瓜粥', 140], ['小卷雙魚粥', 150], ['小卷絲瓜粥', 160], ['極品海鮮粥', 160], ['虱目魚肚粥', 210, '推薦']], '加一種風味 +$30：韓式泡菜、XO醬、麻油'],
+      ['風味粥', [['家常三杯雞粥', 95, '推薦'], ['泡菜起司粥', 110], ['泡菜起司牛肉粥', 130], ['泡菜起司松阪豬粥', 130], ['XO醬干貝瘦肉粥', 120], ['XO醬絲瓜蛤蜊粥', 160], ['麻油燉雞粥', 120, '推薦'], ['麻油松阪豬粥', 140]]],
+      ['加料自由配', [['雞湯白粥，任選三樣料', 140], ['單點雞湯白粥', 70, '雞湯底、一等香米、蛋花']], '可選的料：牛肉片、肉絲、雞腿丁、絞肉、起司片、松阪豬、白蝦、蛤蜊、小卷、小干貝、魚片、吻仔魚、花菇、絲瓜、皮蛋、蔬菜、小白菜'],
+      ['麵食', [['雞絲雞湯麵', 110, '限量'], ['肉絲雞湯麵', 110], ['川味麻辣麵', 130, '辣'], ['香濃奶香麵', 150], ['韓式泡菜麵', 150], ['麻辣肥腸麵', 150, '推薦・辣'], ['金湯酸菜魚麵', 150]], '都含白蝦、蛤蜊、肉絲、青菜'],
+      ['湯品', [['薑絲蛤蜊湯', 60], ['蒜香蛤蜊湯', 60], ['時蔬蛋花湯', 60], ['牛肉蛋花湯', 80], ['海魚海鮮湯', 80]]],
+      ['小菜', [['私房滷大腸', 100, '推薦・辣'], ['麻辣深坑臭豆腐', 40, '推薦・辣'], ['招牌滷鴨血', 50, '推薦'], ['四川口水雞', 80, '推薦・辣'], ['鮮燙小卷', 90, '推薦'], ['鵝油蔥拌蔬食', 40], ['脆皮豬頭皮', 40], ['皮蛋豆腐', 40], ['胡麻豆腐', 40], ['經典麻油粉肝', 50]]],
+      ['加點', [['粥、麵加料（每樣）', 30], ['肉鬆', 25], ['加蛋', 15], ['加飯', 20], ['加麵', 20]]],
+    ],
   },
   {
     name: '家鄉味水餃',
     hours: '週一至週五 10:30–19:30、週六 10:30–14:30', addr: '中山北路二段96巷19號（週日休息）',
     tel: '02-2581-9934', map: 'https://www.google.com/maps/search/?api=1&query=%E5%AE%B6%E9%84%89%E5%91%B3%E6%B0%B4%E9%A4%83%20%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E4%BA%8C%E6%AE%B596%E5%B7%B719%E8%99%9F&query_place_id=ChIJEfvfTUKpQjQRr0QnwM_418g',
-    priceDate: '2026年12月',
+    priceDate: '2026年12月的資料',
     prices: [
       ['熟食（一份10粒）', [['高麗菜水餃', 80], ['韭菜水餃', 80], ['薺菜水餃', 80], ['綜合水餃', 80]]],
       ['湯', [['黑木耳湯', 30]]],
@@ -117,7 +135,7 @@ const SHOPS = [
     name: '8-1 便當',
     hours: '週一至週五 10:30–19:30', addr: '錦西街8-1號（週六、週日休息）',
     tel: '02-2531-0920', map: 'https://www.google.com/maps/search/?api=1&query=8-1%20%E4%BE%BF%E7%95%B6%E5%A4%96%E9%80%81%20%E9%8C%A6%E8%A5%BF%E8%A1%978-1%E8%99%9F&query_place_id=ChIJkWRnS0KpQjQRcY83Y5DUwcc',
-    priceDate: '2026年10月',
+    priceDate: '2026年10月的資料',
     prices: [
       ['便當', [['雞腿飯', 130], ['豬排飯', 115], ['香滷豬排飯', 115], ['魚排飯', 115], ['泡菜燒肉飯', 120], ['三杯雞飯', 110], ['烤肉飯', 110], ['梅干肉燥飯', 105], ['韓式拌飯 拌拌豬', 125], ['韓式拌飯 拌拌雞', 135]]],
     ],
@@ -144,7 +162,7 @@ for (const s of SHOPS) {
   go.href = goUrl(s);
   card.append(go);
   const subs = el('div', 'subs');
-  if (s.menu || s.prices) {
+  if (s.prices) {
     const b = el('button', 'sub', '看菜單');
     b.onclick = () => openMenu(s);
     subs.append(b);
@@ -166,39 +184,22 @@ for (const s of SHOPS) {
 
 function openMenu(s) {
   $('menuName').textContent = s.name;
-  $('menuImg').hidden = !s.menu;
-  $('menuText').hidden = !s.prices;
-  if (s.menu) {
-    $('menuImg').src = s.menu;
-    $('menuImg').alt = s.name + '菜單';
-  }
-  if (s.prices) {
-    $('menuText').replaceChildren(...s.prices.flatMap(([title, items]) => {
-      const ul = el('ul');
-      for (const [n, p] of items) {
-        const li = el('li');
-        li.append(el('span', '', n), el('b', '', '$' + p));
-        ul.append(li);
-      }
-      return [el('h3', '', title), ul];
-    }), el('p', '', '價格參考 ' + s.priceDate + '的資料，以現場為準'));
-  }
+  $('menuText').replaceChildren(...s.prices.flatMap(([title, items, note]) => {
+    const ul = el('ul');
+    for (const [n, p, more] of items) {
+      const li = el('li'), name = el('span', '', n);
+      if (more) name.append(el('small', '', more));
+      li.append(name, el('b', '', '$' + p));
+      ul.append(li);
+    }
+    return [el('h3', '', title), ...(note ? [el('p', '', note)] : []), ul];
+  }), el('p', '', '價格參考 ' + s.priceDate + '，以現場為準'));
   $('menuGo').textContent = goText(s);
   $('menuGo').href = goUrl(s);
-  $('pic').classList.remove('big');
   $('menu').showModal();
   $('pic').scrollTo(0, 0);
 }
 $('closeBtn').onclick = () => $('menu').close();
-
-// 點菜單圖片：放大到剛才點的位置，再點一次縮回
-$('menuImg').onclick = e => {
-  const pic = $('pic'), img = $('menuImg');
-  const r = img.getBoundingClientRect(), p = pic.getBoundingClientRect();
-  const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-  pic.classList.toggle('big');
-  pic.scrollTo(fx * img.offsetWidth - (e.clientX - p.left), fy * img.offsetHeight - (e.clientY - p.top));
-};
 </script>
 </body>
 </html>
